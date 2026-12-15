@@ -19,13 +19,14 @@ function _capitalize(str) {
     return (str.charAt(0).toUpperCase() + str.slice(1));
 }
 
-function _toss(name, expected, oper, arg, actual) {
+function _toss(caller, name, expected, oper, arg, actual) {
     throw new assert.AssertionError({
         message: util.format('%s (%s) is required', name, expected),
         actual: (actual === undefined) ? typeof (arg) : actual(arg),
         expected: expected,
         operator: oper || '===',
-        stackStartFunction: _toss.caller
+        stackStartFunction: caller,
+        stackStartFn: caller
     });
 }
 
@@ -118,7 +119,7 @@ function _setExports(ndebug) {
     } else {
         out = function (arg, msg) {
             if (!arg) {
-                _toss(msg, 'true', arg);
+                _toss(out, msg, 'true', arg);
             }
         };
     }
@@ -130,9 +131,9 @@ function _setExports(ndebug) {
             return;
         }
         var type = types[k];
-        out[k] = function (arg, msg) {
+        out[k] = function check(arg, msg) {
             if (!type.check(arg)) {
-                _toss(msg, k, type.operator, arg, type.actual);
+                _toss(check, msg, k, type.operator, arg, type.actual);
             }
         };
     });
@@ -145,12 +146,12 @@ function _setExports(ndebug) {
             return;
         }
         var type = types[k];
-        out[name] = function (arg, msg) {
+        out[name] = function check(arg, msg) {
             if (arg === undefined || arg === null) {
                 return;
             }
             if (!type.check(arg)) {
-                _toss(msg, k, type.operator, arg, type.actual);
+                _toss(check, msg, k, type.operator, arg, type.actual);
             }
         };
     });
@@ -164,14 +165,15 @@ function _setExports(ndebug) {
         }
         var type = types[k];
         var expected = '[' + k + ']';
-        out[name] = function (arg, msg) {
+        out[name] = function check(arg, msg) {
             if (!Array.isArray(arg)) {
-                _toss(msg, expected, type.operator, arg, type.actual);
+                _toss(check, msg, expected, type.operator, arg, type.actual);
             }
             var i;
             for (i = 0; i < arg.length; i++) {
                 if (!type.check(arg[i])) {
-                    _toss(msg, expected, type.operator, arg, type.actual);
+                    _toss(check, msg, expected, type.operator, arg,
+                        type.actual);
                 }
             }
         };
@@ -186,17 +188,18 @@ function _setExports(ndebug) {
         }
         var type = types[k];
         var expected = '[' + k + ']';
-        out[name] = function (arg, msg) {
+        out[name] = function check(arg, msg) {
             if (arg === undefined || arg === null) {
                 return;
             }
             if (!Array.isArray(arg)) {
-                _toss(msg, expected, type.operator, arg, type.actual);
+                _toss(check, msg, expected, type.operator, arg, type.actual);
             }
             var i;
             for (i = 0; i < arg.length; i++) {
                 if (!type.check(arg[i])) {
-                    _toss(msg, expected, type.operator, arg, type.actual);
+                    _toss(check, msg, expected, type.operator, arg,
+                        type.actual);
                 }
             }
         };
