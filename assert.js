@@ -33,6 +33,18 @@ function _getClass(arg) {
     return (Object.prototype.toString.call(arg).slice(8, -1));
 }
 
+function _ndebugEnv() {
+    if (!process.env.NODE_NDEBUG) {
+        return (false);
+    }
+    if (!('NODE_NDEBUG' in Object.prototype)) {
+        return (true);
+    }
+    return (typeof (process) === 'object' &&
+        Object(process.env) === process.env &&
+        Object.prototype.hasOwnProperty.call(process.env, 'NODE_NDEBUG'));
+}
+
 function noop() {
     // Why even bother with asserts?
 }
@@ -101,7 +113,7 @@ function _setExports(ndebug) {
     var out;
 
     /* re-export standard assert */
-    if (process.env.NODE_NDEBUG) {
+    if (ndebug) {
         out = noop;
     } else {
         out = function (arg, msg) {
@@ -209,4 +221,4 @@ function _setExports(ndebug) {
     return out;
 }
 
-module.exports = _setExports(process.env.NODE_NDEBUG);
+module.exports = _setExports(_ndebugEnv());
